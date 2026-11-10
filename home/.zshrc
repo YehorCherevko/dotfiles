@@ -85,23 +85,15 @@ zstyle ':omz:plugins:nvm' autoload true
 zstyle :omz:plugins:ssh-agent lazy yes
 zstyle :omz:plugins:ssh-agent quiet yes
 
-# Use passphase from macOS keychain
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  zstyle :omz:plugins:ssh-agent ssh-add-args --apple-load-keychain
-fi
-
 # ------------------------------------------------------------------------------
 # Dependencies
 # ------------------------------------------------------------------------------
 
-# Spaceship project directory (for local development)
-SPACESHIP_PROJECT="$HOME/Projects/Repos/spaceship/spaceship-prompt"
-
-# Reset zgen on change
+# Reset zgen on change ((N): no error while custom/ has no .zsh files)
 export ZGEN_RESET_ON_CHANGE=(
   "${HOME}/.zshrc"
-  "${DOTFILES}"/lib/*.zsh
-  "${DOTFILES}"/custom/*.zsh
+  "${DOTFILES}"/lib/*.zsh(N)
+  "${DOTFILES}"/custom/*.zsh(N)
 )
 # Load zgen
 source "${HOME}/.zgen/zgen.zsh"
@@ -113,7 +105,6 @@ if ! zgen saved; then
     zgen oh-my-zsh
 
     # Oh-My-Zsh plugins
-    zgen oh-my-zsh plugins/brew
     zgen oh-my-zsh plugins/git
     zgen oh-my-zsh plugins/tmux
     zgen oh-my-zsh plugins/history-substring-search
@@ -127,7 +118,6 @@ if ! zgen saved; then
     zgen oh-my-zsh plugins/extract
     zgen oh-my-zsh plugins/ssh-agent
     zgen oh-my-zsh plugins/gpg-agent
-    zgen oh-my-zsh plugins/macos
     zgen oh-my-zsh plugins/vscode
     zgen oh-my-zsh plugins/gh
     zgen oh-my-zsh plugins/common-aliases
@@ -163,21 +153,14 @@ if ! zgen saved; then
     zgen load $DOTFILES/lib
     zgen load $DOTFILES/custom
 
-    # Load Spaceship prompt from remote
-    if [[ ! -d "$SPACESHIP_PROJECT" ]]; then
-      zgen load spaceship-prompt/spaceship-prompt spaceship
-    fi
+    # Spaceship prompt
+    zgen load spaceship-prompt/spaceship-prompt spaceship
 
     # Completions
     zgen load zsh-users/zsh-completions src
 
     # Save all to init script
     zgen save
-fi
-
-# Load Spaceship form local project
-if [[ -d "$SPACESHIP_PROJECT" ]]; then
-  source "$SPACESHIP_PROJECT/spaceship.zsh"
 fi
 
 # ------------------------------------------------------------------------------

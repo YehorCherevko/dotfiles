@@ -1,17 +1,33 @@
 - defaults:
+    link:
+      create: true
+      relink: true
     shell:
       stdout: true
       stderr: true
 
 - clean: ['~']
 
+# Move aside whatever would block the links below (real files, directories,
+# symlinks pointing elsewhere). Nothing is deleted: originals go to
+# ~/.dotfiles-backup/<timestamp>/. `./install --except shell` skips this step;
+# Dotbot then only reports conflicts and leaves the files alone (no `force`).
+- shell:
+    - description: Backing up files that would be replaced by links
+      command: ./scripts/backup-links.sh
+
+# Explicit, file-level links only. Never link a whole directory such as
+# ~/.config, ~/.claude or ~/.codex: other programs keep their data there.
+# Keep one `~/target: source` entry per line; scripts/backup-links.sh reads them.
 - link:
-    ~/:
-      glob: true
-      path: home/.*
-      create: true
-      relink: true
-      force: true
+    ~/.zshrc: home/.zshrc
+    ~/.gitconfig: home/.gitconfig
+    ~/.gitignore: home/.gitignore
+    ~/.tmux.conf: home/.tmux.conf
+    ~/.vimrc: home/.vimrc
+    ~/.config/gh/config.yml: home/.config/gh/config.yml
+    ~/.config/husky/init.sh: home/.config/husky/init.sh
+    ~/.config/yazi/yazi.toml: home/.config/yazi/yazi.toml
 
 - create:
     - ~/.config
@@ -29,8 +45,9 @@
     - description: Scaffolding Project folders
       command: ./scripts/projects.sh
 
-    - description: Linking Agents instructions
-      command: ./scripts/agents.sh
+    # Merged into the tools' own files (never linked, never replaced wholesale).
+    - description: Applying Claude Code and Codex settings
+      command: ./scripts/agent-config.py
 
-    - description: Run ./scripts/bootstrap.sh to bootstrap new machine
-      command: echo "bash $DOTFILES/scripts/bootstrap.sh"
+    - description: On a new Ubuntu machine run ./scripts/setup-ubuntu.sh
+      command: echo "bash $HOME/.dotfiles/scripts/setup-ubuntu.sh"

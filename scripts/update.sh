@@ -59,6 +59,9 @@ update_dotfiles() {
   cd "$DOTFILES" || exit
   git pull origin master
   ./install --except shell
+  # Shell steps are skipped above; re-apply restrictions that may have changed.
+  # On a conflict it stops without writing anything and explains the fix.
+  ./scripts/agent-config.py || error "Agent settings were NOT applied: fix the problems above and run ./scripts/agent-config.py"
   cd - > /dev/null 2>&1 || exit
 
   finish
@@ -74,20 +77,6 @@ update_zgen() {
   fi
 
   zsh -c 'source "${HOME}/.zgen/zgen.zsh" && zgen selfupdate && zgen update'
-}
-
-update_brew() {
-  if ! _exists brew; then
-    return
-  fi
-
-  info "Updating Homebrew..."
-
-  brew update
-  brew upgrade
-  brew cleanup
-
-  finish
 }
 
 update_apt() {
@@ -133,7 +122,6 @@ main() {
   on_start "$*"
   update_dotfiles "$*"
   update_zgen "$*"
-  update_brew "$*"
   update_apt "$*"
   on_finish "$*"
 }

@@ -34,11 +34,10 @@ alias x+='chmod +x'
 alias open='open_command'
 alias o='open'
 alias oo='open .'
-alias term='open -a iterm.app'
 
 # Run scripts
 alias update="$DOTFILES/scripts/update.sh"
-alias bootstrap="$DOTFILES/scripts/bootstrap.sh"
+alias bootstrap="$DOTFILES/scripts/setup-ubuntu.sh"
 
 # Quick jump to dotfiles
 alias dotfiles="cd $DOTFILES"
@@ -46,8 +45,8 @@ alias dotfiles="cd $DOTFILES"
 # Quick reload of zsh environment
 alias reload="source $HOME/.zshrc"
 
-# My IP
-alias myip='ifconfig | sed -En "s/127.0.0.1//;s/.*inet (addr:)?(([0-9]*\.){3}[0-9]*).*/\2/p"'
+# My IP (Ubuntu has `ip`; `ifconfig` needs the net-tools package)
+alias myip="ip -4 -o addr show scope global | awk '{print \$4}' | cut -d/ -f1"
 
 # Show $PATH in readable view
 alias path='echo -e ${PATH//:/\\n}'

@@ -1,0 +1,41 @@
+# Codex settings carried over from the Mac (~/.codex/config.toml).
+#
+# Not linked: scripts/agent-config.py merges this into ~/.codex/config.toml,
+# because Codex writes its own state (trusted projects, UI flags) there.
+# @HOME@ is replaced with the absolute home directory when it is applied.
+#
+# - default_permissions and [permissions.novapay*] are enforced on every run.
+#   Extra entries added locally to the profile are kept only when they cannot
+#   re-open a protected path; otherwise the script stops without writing.
+#   glob_scan_max_depth (a setting, not a rule) is kept if it is an integer >= 1.
+# - Other top-level keys are preferences: set only when missing.
+# - The script also stops, without writing, when ~/.codex/config.toml has
+#   sandbox_mode, [sandbox_workspace_write], another default_permissions, a
+#   [profiles.*] with those, or features.use_legacy_landlock: each of them
+#   switches this profile off. Passing --sandbox / --full-auto does the same.
+
+model = "gpt-6.1-sol"
+model_reasoning_effort = "high"
+service_tier = "priority"
+
+default_permissions = "novapay"
+
+[permissions.novapay]
+description = "Workspace access without NovaPay configs and secrets"
+extends = ":workspace"
+
+[permissions.novapay.filesystem]
+"@HOME@/Projects/Job/NovaPay/**/v3/backend/src/config/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/v3/etc/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/v3/backend/.env*" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/documents-renderer/backend/src/config/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/documents-renderer/etc/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novapay-mobile/backend/.env*" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novapay-mobile/backend/src/config.ts" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novapay-mobile/etc/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novaclients3/backend/src/config/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novaclients3/etc/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novaclients3/note.md" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novaclients2/backend/src/config/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/novaclients2/etc/**" = "deny"
+"@HOME@/Projects/Job/NovaPay/**/transaction-builder2/backend/.env*" = "deny"

@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/Projects/Job/NovaPay/**/v3/backend/src/config/**)",
+      "Read(~/Projects/Job/NovaPay/**/v3/etc/**)",
+      "Read(~/Projects/Job/NovaPay/**/v3/backend/.env*)",
+      "Read(~/Projects/Job/NovaPay/**/documents-renderer/backend/src/config/**)",
+      "Read(~/Projects/Job/NovaPay/**/documents-renderer/etc/**)",
+      "Read(~/Projects/Job/NovaPay/**/novapay-mobile/backend/.env*)",
+      "Read(~/Projects/Job/NovaPay/**/novapay-mobile/backend/src/config.ts)",
+      "Read(~/Projects/Job/NovaPay/**/novapay-mobile/etc/**)",
+      "Read(~/Projects/Job/NovaPay/**/novaclients3/backend/src/config/**)",
+      "Read(~/Projects/Job/NovaPay/**/novaclients3/etc/**)",
+      "Read(~/Projects/Job/NovaPay/**/novaclients3/note.md)",
+      "Read(~/Projects/Job/NovaPay/**/novaclients2/backend/src/config/**)",
+      "Read(~/Projects/Job/NovaPay/**/novaclients2/etc/**)",
+      "Read(~/Projects/Job/NovaPay/**/transaction-builder2/backend/.env*)",
+      "Bash(git push *)",
+      "Bash(git commit *)",
+      "Bash(git -C * push)",
+      "Bash(git -C * push *)",
+      "Bash(git -C * commit)",
+      "Bash(git -C * commit *)",
+      "Bash(git -c * push)",
+      "Bash(git -c * push *)",
+      "Bash(git -c * commit)",
+      "Bash(git -c * commit *)",
+      "Bash(git c *)",
+      "Bash(git ca *)",
+      "Bash(git cm *)",
+      "Bash(git cam *)",
+      "Bash(git amend *)",
+      "Bash(git redo *)",
+      "Bash(git this *)",
+      "Bash(git sync *)"
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "xhigh",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "xhigh"
+    }
+  }
+}

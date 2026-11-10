@@ -60,7 +60,9 @@ fi
 
 # Codex
 # https://github.com/openai/codex
+# No --full-auto/--sandbox here: both make Codex ignore default_permissions,
+# which carries the NovaPay deny rules (agents/codex/config.toml).
 if _exists codex; then
   alias cx='codex'
-  alias cxx='codex --cd ~/Projects/Playground --full-auto'
+  alias cxx='codex --cd ~/Projects/Playground --ask-for-approval on-request'
 fi

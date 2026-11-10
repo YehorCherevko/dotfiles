@@ -1,0 +1,52 @@
+# Codex command rules managed by the dotfiles repo (agents/codex/rules/).
+# scripts/agent-config.py copies this file to ~/.codex/rules/dotfiles.rules.
+# Codex appends its own approvals to ~/.codex/rules/default.rules instead.
+#
+# When several rules match, Codex applies the most restrictive decision, so
+# these "forbidden" rules win over any "allow" rule saved in default.rules.
+#
+# Limits (prefix rules compare the argument list from the start):
+# - not matched: `git -C dir push`, `git -c key=value commit`, `/usr/bin/git push`,
+#   `env git push`, and `bash -lc '...'` scripts that use variables, redirects,
+#   substitutions or control flow (Codex checks those as one opaque command).
+# - matched: plain commands and simple `a && b`, `a; b`, `a | b` chains inside
+#   `bash -lc` / `sh -c` / `zsh -lc`, which Codex splits and checks one by one.
+#
+# `match` / `not_match` are examples Codex validates when it loads this file.
+
+prefix_rule(
+    pattern = ["git", ["commit", "push"]],
+    decision = "forbidden",
+    justification = "Commits and pushes are made by the user, not by Codex.",
+    match = [
+        "git commit -m test",
+        "git commit --amend --no-edit",
+        "git push",
+        "git push origin main",
+        "git push --force-with-lease",
+    ],
+    not_match = [
+        "git status",
+        "git log --oneline",
+        "git diff",
+        "git stash push -m wip",
+    ],
+)
+
+# Commit/push aliases defined in home/.gitconfig.
+prefix_rule(
+    pattern = ["git", ["c", "ca", "cm", "cam", "amend", "redo", "this", "sync"]],
+    decision = "forbidden",
+    justification = "Git aliases from ~/.gitconfig that commit or push.",
+    match = [
+        "git cm message",
+        "git cam message",
+        "git amend",
+        "git sync",
+    ],
+    not_match = [
+        "git co main",
+        "git cb feature",
+        "git s",
+    ],
+)
