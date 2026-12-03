@@ -1,0 +1,17 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "diffEditor.renderSideBySide": true,
+  "workbench.navigationControl.enabled": false,
+  "git.openRepositoryInParentFolders": "always",
+  "git.enableSmartCommit": true,
+  "remote.SSH.defaultForwardedPorts": [],
+  "docker.extension.enableComposeLanguageServer": false,
+  "redhat.telemetry.enabled": true,
+  "claudeCode.preferredLocation": "panel",
+  "claudeCode.hideOnboarding": true
+}

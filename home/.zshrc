@@ -25,6 +25,25 @@ _extend_path() {
   fi
 }
 
+# Homebrew on macOS (Apple Silicon: /opt/homebrew, Intel: /usr/local). First,
+# so the paths added below take precedence and plugins find brew tools.
+if [[ "$OSTYPE" == darwin* && -z "$HOMEBREW_PREFIX" ]]; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$_brew" ]]; then
+      eval "$("$_brew" shellenv)"
+      break
+    fi
+  done
+  unset _brew
+fi
+
+# Homebrew Python 3.13 as `python3` (scripts/agent-config.py needs 3.11+), even
+# when another python@3.x is Homebrew's linked default. Without it, macOS
+# falls back to the Command Line Tools' Python 3.9.
+if [[ "$OSTYPE" == darwin* && -n "$HOMEBREW_PREFIX" ]]; then
+  _extend_path "$HOMEBREW_PREFIX/opt/python@3.13/bin"
+fi
+
 # Add custom bin to $PATH
 _extend_path "$DOTFILES/bin" # custom scripts
 _extend_path "$HOME/.local/bin" # local bins
@@ -85,6 +104,11 @@ zstyle ':omz:plugins:nvm' autoload true
 zstyle :omz:plugins:ssh-agent lazy yes
 zstyle :omz:plugins:ssh-agent quiet yes
 
+# Use key passphrases stored in the macOS keychain
+if [[ "$OSTYPE" == darwin* ]]; then
+  zstyle :omz:plugins:ssh-agent ssh-add-args --apple-load-keychain
+fi
+
 # ------------------------------------------------------------------------------
 # Dependencies
 # ------------------------------------------------------------------------------
@@ -130,6 +154,12 @@ if ! zgen saved; then
     zgen oh-my-zsh plugins/tldr
     zgen oh-my-zsh plugins/fzf
     zgen oh-my-zsh plugins/codex
+
+    # macOS helpers and Homebrew completions
+    if [[ "$OSTYPE" == darwin* ]]; then
+      zgen oh-my-zsh plugins/macos
+      zgen oh-my-zsh plugins/brew
+    fi
 
     # Like cd but with z-zsh capabilities
     if command -v zoxide >/dev/null 2>&1; then

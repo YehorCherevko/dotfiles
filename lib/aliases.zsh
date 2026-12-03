@@ -13,7 +13,7 @@ _exists() {
 # Just bcoz clr shorter than clear
 alias clr='clear'
 
-# Go to the /home/$USER (~) directory and clears window of your terminal
+# Go to the home directory (~) and clear the terminal window
 alias q="~ && clear"
 
 # Folders Shortcuts
@@ -30,14 +30,21 @@ alias e="$EDITOR"
 alias -- +x='chmod +x'
 alias x+='chmod +x'
 
-# Open aliases
-alias open='open_command'
+# Open aliases (macOS has its own `open`; elsewhere OMZ's open_command,
+# which uses xdg-open)
+if [[ "$OSTYPE" != darwin* ]]; then
+  alias open='open_command'
+fi
 alias o='open'
 alias oo='open .'
 
 # Run scripts
 alias update="$DOTFILES/scripts/update.sh"
-alias bootstrap="$DOTFILES/scripts/setup-ubuntu.sh"
+if [[ "$OSTYPE" == darwin* ]]; then
+  alias bootstrap="$DOTFILES/scripts/setup-macos.sh"
+else
+  alias bootstrap="$DOTFILES/scripts/setup-ubuntu.sh"
+fi
 
 # Quick jump to dotfiles
 alias dotfiles="cd $DOTFILES"
@@ -45,8 +52,13 @@ alias dotfiles="cd $DOTFILES"
 # Quick reload of zsh environment
 alias reload="source $HOME/.zshrc"
 
-# My IP (Ubuntu has `ip`; `ifconfig` needs the net-tools package)
-alias myip="ip -4 -o addr show scope global | awk '{print \$4}' | cut -d/ -f1"
+# My IP (Ubuntu has `ip`, where `ifconfig` needs the net-tools package; macOS
+# has only `ifconfig`)
+if [[ "$OSTYPE" == darwin* ]]; then
+  alias myip="ifconfig | awk '/inet / && \$2 != \"127.0.0.1\" {print \$2}'"
+else
+  alias myip="ip -4 -o addr show scope global | awk '{print \$4}' | cut -d/ -f1"
+fi
 
 # Show $PATH in readable view
 alias path='echo -e ${PATH//:/\\n}'

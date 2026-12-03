@@ -39,6 +39,12 @@ if _exists bat; then
   alias cat='bat'
 fi
 
+# rbenv: Ruby versions (installed on macOS for CocoaPods; see setup-macos.sh)
+# https://github.com/rbenv/rbenv
+if _exists rbenv; then
+  eval "$(rbenv init - --no-rehash zsh)"
+fi
+
 # Lazygit
 # https://github.com/jesseduffield/lazygit
 if _exists lazygit; then

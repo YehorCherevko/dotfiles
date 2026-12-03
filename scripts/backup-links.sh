@@ -13,6 +13,8 @@
 # Targets that already link to this repo are left alone, so re-runs are no-ops.
 #
 # Usage: ./scripts/backup-links.sh [--dry-run]
+#
+# Runs on macOS (/bin/bash 3.2, BSD awk/readlink) and Linux.
 
 set -euo pipefail
 
@@ -66,7 +68,8 @@ check_entry() {
   if [ -L "$DOTFILES_DIR/$source" ] || [ ! -f "$DOTFILES_DIR/$source" ]; then
     ERRORS+=("$target: source '$source' is missing or not a regular file")
   fi
-  for seen in "${TARGETS[@]}"; do
+  # ${a[@]+...}: bash 3.2 (macOS) treats an empty array as unset under `set -u`.
+  for seen in ${TARGETS[@]+"${TARGETS[@]}"}; do
     if [ "$seen" = "$target" ]; then
       ERRORS+=("$target: listed twice")
     fi

@@ -1,0 +1,48 @@
+# VS Code extensions installed by scripts/vscode-setup.sh (stage `vscode`).
+# One extension ID per line; the marketplace's current version is installed.
+# Taken from the old Mac (2026-12-03), limited to what the work projects use.
+
+# AI agents
+anthropic.claude-code
+openai.chatgpt
+
+# JavaScript / TypeScript / Vue
+dbaeumer.vscode-eslint
+esbenp.prettier-vscode
+vue.volar
+
+# Containers and remote development
+ms-azuretools.vscode-containers
+docker.docker
+ms-vscode-remote.remote-containers
+ms-vscode-remote.remote-ssh
+ms-vscode-remote.remote-ssh-edit
+ms-vscode.remote-explorer
+
+# Python (small scripts in the work repos)
+ms-python.python
+ms-python.vscode-pylance
+ms-python.debugpy
+ms-python.vscode-python-envs
+
+# Files and tools
+redhat.vscode-yaml
+mechatroner.rainbow-csv
+atlassian.atlascode
+
+# Found on the old Mac and left out on purpose (uncomment to install):
+# ms-azuretools.vscode-docker            # superseded by ms-azuretools.vscode-containers
+# openai.codex-audio                     # optional add-on of openai.chatgpt
+# amazonwebservices.aws-toolkit-vscode   # no AWS use found in the work repos
+# prisma.prisma                          # no Prisma schema in the work repos
+# ionic.ionic                            # old Ionic/Capacitor experiment
+# devsense.phptools-vscode               # PHP (4 DEVSENSE extensions); no PHP in the work repos
+# eleven01.solidity                      # Solidity (3 extensions); personal experiments
+# rust-lang.rust-analyzer                # Rust; personal experiments
+# ritwickdey.liveserver
+# glenn2223.live-sass
+# github.remotehub                       # with ms-vscode.remote-repositories, ms-vscode.azure-repos
+# ms-vscode-remote.remote-wsl            # Windows only
+# austin-lin.vscode-project-structure
+# keisugiyama.project-structure
+# jirkavrba.subway-surfers

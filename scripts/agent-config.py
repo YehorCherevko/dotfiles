@@ -46,9 +46,32 @@ import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+# Python 3.11+ that may not be the first `python3` on PATH (macOS: the Command
+# Line Tools' 3.9 comes first in shells without Homebrew, e.g. GUI apps).
+PYTHON_CANDIDATES = (
+  '/opt/homebrew/opt/python@3.13/bin/python3',
+  '/usr/local/opt/python@3.13/bin/python3',
+  'python3.13', 'python3.12', 'python3.11',
+)
+REEXEC_MARK = 'DOTFILES_AGENT_CONFIG_REEXEC'
+
+
+def reexec_with_newer_python():
+  """Run this script again with Python 3.11+ when started by an older one."""
+  if sys.version_info >= (3, 11) or os.environ.get(REEXEC_MARK):
+    return
+  for candidate in PYTHON_CANDIDATES:
+    path = candidate if os.path.isabs(candidate) else shutil.which(candidate)
+    if path and os.access(path, os.X_OK):
+      os.environ[REEXEC_MARK] = '1'
+      os.execv(path, [path, os.path.abspath(__file__)] + sys.argv[1:])
+
+
+reexec_with_newer_python()
+
 try:
   import tomllib
-except ModuleNotFoundError:  # Python < 3.11
+except ModuleNotFoundError:  # Python < 3.11 and no newer one found
   tomllib = None
 
 REPO = Path(__file__).resolve().parent.parent
@@ -65,6 +88,10 @@ GLOB_CHARS = set('*?[{')
 # Codex setting in [permissions.<name>.filesystem], not an access rule: how deep
 # deny-read globs are expanded on Linux. Must be an integer >= 1.
 DEPTH_KEY = 'glob_scan_max_depth'
+# Set on Linux when neither ~/.codex/config.toml nor agents/codex/config.toml
+# has a value: deep enough for every ** deny glob under ~/Projects/Job/NovaPay.
+# Not set on macOS, where Seatbelt matches the globs itself.
+LINUX_DEFAULT_DEPTH = 16
 
 BACKUPS = PurePosixPath('.dotfiles-backup')
 INSTALL_RECORD = PurePosixPath('.local/state/dotfiles/agent-files.json')
@@ -445,6 +472,8 @@ def plan_codex_config(ctx):
   # Access rules only; glob_scan_max_depth is a setting and handled on its own.
   wanted_fs = {k: v for k, v in wanted_profile['filesystem'].items() if k != DEPTH_KEY}
   wanted_depth = wanted_profile['filesystem'].get(DEPTH_KEY)
+  if wanted_depth is None and sys.platform.startswith('linux'):
+    wanted_depth = LINUX_DEFAULT_DEPTH
   wanted_keys = {k: v for k, v in wanted_profile.items() if k != 'filesystem'}
   preferences = {k: v for k, v in wanted.items() if k not in ('permissions', 'default_permissions')}
 
@@ -487,6 +516,8 @@ def plan_codex_config(ctx):
   if DEPTH_KEY in old_fs:
     depth = old_fs[DEPTH_KEY]
     problem = depth_problem(depth, f'~/.codex/config.toml {where}')
+    if sys.platform == 'darwin' and not problem:
+      ctx.notices.append(f'{DEPTH_KEY} = {depth!r} kept; it only applies on Linux (ignored on macOS)')
   else:
     depth = wanted_depth
     problem = None if depth is None else depth_problem(depth, f'agents/codex/config.toml {where}')

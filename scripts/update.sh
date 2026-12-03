@@ -2,6 +2,10 @@
 
 # Get System Updates, update NPM packages and dotfiles
 # Source: https://github.com/sapegin/dotfiles/blob/master/setup/update.sh
+#
+# macOS: Homebrew (update, upgrade, missing Brewfile entries, cleanup).
+# Ubuntu: apt. Both: dotfiles, agent settings, zgen and Zsh plugins.
+# Runs with the macOS /bin/bash 3.2.
 
 trap on_error SIGTERM
 
@@ -41,6 +45,25 @@ finish() {
 
 # Set directory
 export DOTFILES=${1:-"$HOME/.dotfiles"}
+OS="$(uname -s)"
+
+# Homebrew is not on PATH when this runs outside a login zsh.
+if [ "$OS" = Darwin ] && ! _exists brew; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$_brew" ]; then
+      eval "$("$_brew" shellenv)"
+      break
+    fi
+  done
+  unset _brew
+fi
+# Homebrew Python 3.13 as `python3` for scripts/agent-config.py (as ~/.zshrc).
+if [ "$OS" = Darwin ] && [ -n "$HOMEBREW_PREFIX" ] && [ -d "$HOMEBREW_PREFIX/opt/python@3.13/bin" ]; then
+  case ":$PATH:" in
+    *":$HOMEBREW_PREFIX/opt/python@3.13/bin:"*) ;;
+    *) export PATH="$HOMEBREW_PREFIX/opt/python@3.13/bin:$PATH" ;;
+  esac
+fi
 
 on_start() {
   info '           __        __   ____ _  __            '
@@ -79,8 +102,25 @@ update_zgen() {
   zsh -c 'source "${HOME}/.zgen/zgen.zsh" && zgen selfupdate && zgen update'
 }
 
+update_brew() {
+  if [ "$OS" != Darwin ] || ! _exists brew; then
+    return
+  fi
+
+  info "Updating Homebrew and installed packages..."
+
+  brew update
+  brew upgrade
+  # Entries added to the Brewfile since the last run; installed ones stay as they are.
+  brew bundle install --no-upgrade --file="$DOTFILES/Brewfile" ||
+    error "Some Brewfile entries failed; see above (apps installed outside Homebrew are left as they are)"
+  brew cleanup
+
+  finish
+}
+
 update_apt() {
-  if ! _exists apt; then
+  if [ "$OS" != Linux ] || ! _exists apt-get; then
     return
   fi
 
@@ -122,6 +162,7 @@ main() {
   on_start "$*"
   update_dotfiles "$*"
   update_zgen "$*"
+  update_brew "$*"
   update_apt "$*"
   on_finish "$*"
 }

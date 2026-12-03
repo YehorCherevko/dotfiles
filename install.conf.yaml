@@ -49,5 +49,5 @@
     - description: Applying Claude Code and Codex settings
       command: ./scripts/agent-config.py
 
-    - description: On a new Ubuntu machine run ./scripts/setup-ubuntu.sh
-      command: echo "bash $HOME/.dotfiles/scripts/setup-ubuntu.sh"
+    - description: Full machine setup (packages, Node.js, agents, ...)
+      command: if [ "$(uname -s)" = Darwin ]; then echo "$HOME/.dotfiles/scripts/setup-macos.sh"; else echo "$HOME/.dotfiles/scripts/setup-ubuntu.sh"; fi

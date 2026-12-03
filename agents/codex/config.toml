@@ -1,4 +1,5 @@
-# Codex settings carried over from the Mac (~/.codex/config.toml).
+# Codex settings carried over from the old Mac (~/.codex/config.toml), used on
+# macOS and Linux.
 #
 # Not linked: scripts/agent-config.py merges this into ~/.codex/config.toml,
 # because Codex writes its own state (trusted projects, UI flags) there.
@@ -8,6 +9,9 @@
 #   Extra entries added locally to the profile are kept only when they cannot
 #   re-open a protected path; otherwise the script stops without writing.
 #   glob_scan_max_depth (a setting, not a rule) is kept if it is an integer >= 1.
+#   It is Linux-only (how deep the bubblewrap sandbox expands deny globs):
+#   agent-config.py sets it to 16 on Linux when missing (LINUX_DEFAULT_DEPTH),
+#   never on macOS, where Seatbelt matches the globs itself.
 # - Other top-level keys are preferences: set only when missing.
 # - The script also stops, without writing, when ~/.codex/config.toml has
 #   sandbox_mode, [sandbox_workspace_write], another default_permissions, a
@@ -15,7 +19,7 @@
 #   switches this profile off. Passing --sandbox / --full-auto does the same.
 
 model = "gpt-6.1-sol"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 service_tier = "priority"
 
 default_permissions = "novapay"

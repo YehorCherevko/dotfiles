@@ -3,19 +3,28 @@
 # (~/.claude/settings.json, ~/.codex/config.toml) nothing else under ~/.claude,
 # ~/.codex or ~/.agents is written.
 #
-# Inventory of the Mac, user level (checked 2026-11-10):
+# Inventory of the old Mac, user level (checked 2026-11-10, again 2026-12-03):
 #   Claude  ~/.claude/CLAUDE.md                          absent
 #   Claude  ~/.claude/rules, commands, agents,
-#           output-styles                                absent
+#           output-styles, keybindings.json              absent
 #   Claude  hooks                                        none: no "hooks" in
 #                                                        settings.json, no ~/.claude/hooks
 #   Claude  skills                                       only Anthropic skills synced from
-#                                                        the account (~/.claude/skills/synced:
-#                                                        docs, pdf, docx, xlsx, pptx, ...);
+#                                                        the account (~/.claude/skills/synced);
 #                                                        they return after signing in
+#   Claude  plugins                                      one work plugin from a local
+#                                                        marketplace in a work repo, with
+#                                                        its own config file: not carried
+#                                                        (set up from the work repo)
+#   Claude  MCP servers (~/.claude.json)                 atlassian (user scope), figma
+#                                                        (local scope: ~ and one work repo):
+#                                                        agents/claude/mcp.json with the
+#                                                        same scopes (the work repo by
+#                                                        hand), added by scripts/agent-mcp.py
 #   Codex   ~/.codex/AGENTS.md                           exists but empty (0 bytes)
 #   Codex   AGENTS.override.md, prompts, hooks, notify   absent
-#   Codex   skills                                       only built-in ~/.codex/skills/.system
+#   Codex   skills, plugins, MCP servers                 only built-in .system skills and
+#                                                        the curated plugin cache; no MCP
 #   Shared  ~/.agents, ~/.config/agents                  absent
 # So the only file below is the Codex command rules file made for this repo.
 # The upstream author's global instructions are not part of this repo.
@@ -24,7 +33,8 @@
 #   source  path under agents/
 #   target  path under ~, inside .claude/, .codex/ or .agents/
 #   mode    octal string: "0644" for text, "0755" for hook scripts
-#   render  true to replace @HOME@ with the home directory (use it for paths)
+#   render  true to replace @HOME@ with the home directory (use it for paths;
+#           /Users/<name> on macOS, /home/<name> on Linux)
 #
 # A hook needs two things: its script listed here (target under
 # .claude/hooks/, mode "0755") and its entry under "hooks" in

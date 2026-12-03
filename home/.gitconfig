@@ -18,7 +18,7 @@
   excludesfile = ~/.gitignore
   attributesfile = ~/.gitattributes
   ignorecase = false
-  pager = delta # apt install git-delta (scripts/setup-ubuntu.sh)
+  pager = delta # git-delta: Brewfile on macOS, apt on Ubuntu
   quotePath = false # normal display of non-ASCII file names
 
 [branch]
@@ -129,6 +129,17 @@
   pushInsteadOf = "gist:"
   pushInsteadOf = "git://gist.github.com/" # From GIT to SSH
 
+# GitHub over HTTPS: credentials from the GitHub CLI (`gh auth login`), as
+# `gh auth setup-git` would set them. Kept here because ~/.gitconfig links into
+# this repo: `gh auth setup-git` would otherwise write an absolute gh path into
+# it. The empty helper drops helpers from the system config (osxkeychain).
+[credential "https://github.com"]
+  helper =
+  helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+  helper =
+  helper = !gh auth git-credential
+
 # Add LFS commands
 [filter "lfs"]
   required = true
@@ -147,3 +158,11 @@
 #   email = denysdovhan@gmail.com
 [include]
   path = ~/.gitlocal
+
+# Work identity for repositories under ~/Projects/Job/ (after ~/.gitlocal, so
+# it wins there). Not in this repo; create it on each machine:
+#   git config -f ~/.gitlocal-job user.name "Name"
+#   git config -f ~/.gitlocal-job user.email "you@company.example"
+# A missing file is ignored by Git.
+[includeIf "gitdir:~/Projects/Job/"]
+  path = ~/.gitlocal-job

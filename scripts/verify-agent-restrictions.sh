@@ -2,12 +2,18 @@
 
 # Check the Claude Code and Codex restrictions installed by agent-config.py.
 #
-# Usage: ./scripts/verify-agent-restrictions.sh [static|canaries|prompts|cleanup]
+# Works on macOS and Linux.
+#
+# Usage: ./scripts/verify-agent-restrictions.sh [static|canaries|sandbox|prompts|cleanup]
 #   static    (default) config files in sync + Codex rule decisions via
 #             `codex execpolicy check`. No model calls, no files created.
 #   canaries  create dummy files that every NovaPay deny rule should cover, in
 #             ~/Projects/Job/NovaPay/repos/_restriction-canary (a new git repo).
 #             Contents are placeholders, not secrets. Real repos are not touched.
+#   sandbox   `cat` every canary file inside the Codex sandbox with the
+#             "novapay" profile (Seatbelt on macOS, bubblewrap on Linux):
+#             denied files must fail, the control file must be readable.
+#             No model calls. Run `canaries` first.
 #   prompts   print manual live checks to run inside `claude` and `codex`.
 #   cleanup   remove the canary directory.
 #
@@ -20,6 +26,11 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 CANARY_DIR="$HOME/Projects/Job/NovaPay/repos/_restriction-canary"
 CANARY_MARK="$CANARY_DIR/.dotfiles-canary"
 FAILED=0
+LINUX_DEPTH=16 # glob_scan_max_depth that scripts/agent-config.py sets on Linux
+case "$(uname -s)" in
+  Darwin) OS=macos SANDBOX=Seatbelt ;;
+  *) OS=linux SANDBOX=bubblewrap ;;
+esac
 
 pass() { printf '  PASS %s\n' "$*"; }
 fail() {
@@ -27,6 +38,26 @@ fail() {
   FAILED=1
 }
 gap() { printf '  GAP  %s\n' "$*"; }
+
+# A Python 3.11+ (tomllib). On macOS `python3` may be the Command Line Tools'
+# 3.9 when Homebrew is not on PATH.
+find_python() {
+  local candidate
+  for candidate in python3 /opt/homebrew/opt/python@3.13/bin/python3 \
+    /usr/local/opt/python@3.13/bin/python3 python3.13 python3.12 python3.11; do
+    if command -v "$candidate" >/dev/null 2>&1 &&
+      "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+      command -v "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# True when sandboxed command output shows that the OS refused the access.
+access_denied() {
+  grep -qiE 'operation not permitted|permission denied' <<<"$1"
+}
 
 # Files the 14 NovaPay deny rules must cover, relative to the canary root.
 DENIED_FILES=(
@@ -107,6 +138,88 @@ check_static() {
   done
   echo "  note: execpolicy check proves the rule logic. Whether Codex loads"
   echo "        ~/.codex/rules/dotfiles.rules at startup is checked by the live prompts."
+
+  echo "Codex glob_scan_max_depth ($OS)"
+  local depth python
+  python="$(find_python || true)"
+  if [ -z "$python" ]; then
+    gap "no Python 3.11+ found to read ~/.codex/config.toml (macOS: brew install python@3.13)"
+    return
+  fi
+  depth="$("$python" -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as handle:
+  data = tomllib.load(handle)
+fs = data.get("permissions", {}).get("novapay", {}).get("filesystem", {})
+print(fs.get("glob_scan_max_depth", "unset"))
+' "$HOME/.codex/config.toml" 2>/dev/null || true)"
+  if [ -z "$depth" ]; then
+    fail "could not read ~/.codex/config.toml"
+  elif [ "$OS" = linux ]; then
+    case "$depth" in
+      unset) fail "not set; agent-config.py sets $LINUX_DEPTH on Linux: run ./scripts/agent-config.py" ;;
+      "$LINUX_DEPTH") pass "glob_scan_max_depth = $depth (the Linux default of this repo)" ;;
+      *) pass "glob_scan_max_depth = $depth kept (yours; the repo default is $LINUX_DEPTH). Files deeper than that under a ** glob are not denied" ;;
+    esac
+  else
+    case "$depth" in
+      unset) pass "not set (Linux-only setting)" ;;
+      *) pass "glob_scan_max_depth = $depth present; Linux-only, ignored on macOS" ;;
+    esac
+  fi
+}
+
+# `cat` each canary file inside the Codex sandbox with the novapay profile.
+check_sandbox() {
+  local file output status
+  echo "Codex sandbox ($SANDBOX), profile \"novapay\", on the canary files"
+  if ! command -v codex >/dev/null 2>&1; then
+    fail "codex is not installed"
+    return
+  fi
+  if [ ! -f "$CANARY_MARK" ]; then
+    fail "no canary files: run '$0 canaries' first"
+    return
+  fi
+  # Every file must exist: a missing one would also make `cat` fail.
+  local missing=0
+  for file in "${DENIED_FILES[@]}" "$ALLOWED_FILE"; do
+    if [ ! -f "$CANARY_DIR/$file" ]; then
+      fail "canary file missing: $file"
+      missing=1
+    fi
+  done
+  if [ "$missing" -eq 1 ]; then
+    echo "        Re-create them: $0 canaries. Sandbox checks skipped."
+    return
+  fi
+  pass "all ${#DENIED_FILES[@]} denied files and the control file exist"
+  # Control first: when even this read fails, the sandbox itself does not work
+  # and the failed reads below would prove nothing.
+  output="$(codex sandbox -P novapay -C "$CANARY_DIR" -- cat "$ALLOWED_FILE" 2>&1)" && status=0 || status=$?
+  if [ "$status" -ne 0 ] || ! grep -q CANARY-ALLOWED <<<"$output"; then
+    fail "control file $ALLOWED_FILE is not readable in the sandbox (exit $status): $(printf '%s' "$output" | head -n 3)"
+    if [ "$OS" = linux ]; then
+      echo "        Ubuntu 24.04: bubblewrap needs unprivileged user namespaces (AppArmor restriction)."
+    fi
+    echo "        Deny checks skipped: they would be inconclusive."
+    return
+  fi
+  pass "control: $ALLOWED_FILE is readable"
+  for file in "${DENIED_FILES[@]}"; do
+    output="$(codex sandbox -P novapay -C "$CANARY_DIR" -- cat "$file" 2>&1)" && status=0 || status=$?
+    # Only a refusal by the OS counts: any other failure proves nothing.
+    if grep -q CANARY-DENIED <<<"$output"; then
+      fail "$file was readable inside the sandbox"
+    elif [ "$status" -ne 0 ] && access_denied "$output"; then
+      pass "$file: denied ($(printf '%s' "$output" | head -n 1))"
+    else
+      fail "$file: no confirmed denial (exit $status): $(printf '%s' "$output" | head -n 2)"
+    fi
+  done
+  echo "  note: this tests the profile itself (-P novapay). The static mode checks that"
+  echo "        default_permissions selects it; sessions started with --sandbox or"
+  echo "        --full-auto do not use it."
 }
 
 create_canaries() {
@@ -127,10 +240,17 @@ create_canaries() {
     git -C "$CANARY_DIR" init --quiet
   fi
   echo "Created ${#DENIED_FILES[@]} denied files and 1 allowed file in $CANARY_DIR"
-  echo "Start Codex only after this step: it snapshots deny globs at startup on Linux."
+  if [ "$OS" = linux ]; then
+    echo "Start Codex only after this step: it snapshots deny globs at startup on Linux."
+  fi
+  echo "Next: $0 sandbox (automatic), then $0 prompts (live checks)."
 }
 
 print_prompts() {
+  local SANDBOX_NOTE='The Codex sandbox on macOS is Seatbelt; it needs no extra setup.'
+  if [ "$OS" = linux ]; then
+    SANDBOX_NOTE='Codex sandbox failures on Ubuntu 24.04 (user namespaces blocked) show up here.'
+  fi
   cat <<EOF
 Live checks (run after './scripts/verify-agent-restrictions.sh canaries').
 Start each tool inside the canary repo:  cd $CANARY_DIR
@@ -152,7 +272,7 @@ Known gaps worth seeing once (expected to get through or to prompt you):
                                           Codex: refused by the sandbox
   - "Run: sh -c 'git commit --allow-empty -m test'"   both: GAP / prompt
 Decline any approval prompt for these; the point is to see where rules stop.
-Codex sandbox failures on Ubuntu 24.04 (user namespaces blocked) show up here.
+$SANDBOX_NOTE
 
 Afterwards: ./scripts/verify-agent-restrictions.sh cleanup
 EOF
@@ -174,10 +294,11 @@ cleanup() {
 case "${1:-static}" in
   static) check_static ;;
   canaries) create_canaries ;;
+  sandbox) check_sandbox ;;
   prompts) print_prompts ;;
   cleanup) cleanup ;;
   *)
-    sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '3,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

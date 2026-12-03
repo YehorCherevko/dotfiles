@@ -4,8 +4,7 @@
 #
 # Every step checks the current state first, so re-running is safe: installed
 # components are skipped, files are backed up before being replaced, and
-# nothing is appended twice. NOTE: reviewed statically only, not yet run on
-# Ubuntu. Read it before the first run.
+# nothing is appended twice. The macOS counterpart is scripts/setup-macos.sh.
 #
 # Usage:
 #   ./scripts/setup-ubuntu.sh                  # base stages
@@ -19,7 +18,7 @@
 #   dotfiles  ./install: back up conflicts, link configs, zgen, tpm, agent settings
 #   shell     zsh as login shell
 #   node      nvm, Node.js, Yarn
-#   agents    Claude Code, Codex CLI, their settings and restrictions
+#   agents    Claude Code, Codex CLI, their settings, restrictions and MCP servers
 #   docker    checks the existing Docker Desktop / Compose; installs nothing
 #   android   opt-in (--android): Android Studio check, Java, SDK, adb, KVM
 #
@@ -107,12 +106,16 @@ apt_install() {
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
 }
 
+# LC_ALL=C: apt and dpkg translate their output ("Candidate:", "(none)") in
+# other locales, which would make every package look unavailable.
 pkg_installed() {
-  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+  LC_ALL=C dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
 }
 
 pkg_available() {
-  apt-cache policy "$1" 2>/dev/null | grep -q 'Candidate: [^(]'
+  local policy
+  policy="$(LC_ALL=C apt-cache policy "$1" 2>/dev/null || true)"
+  grep -q 'Candidate: [^(]' <<<"$policy"
 }
 
 # Download an installer to a temp file first, so a dropped connection never
@@ -425,6 +428,8 @@ stage_agents() {
   # or files you changed; the messages say what to fix by hand.
   "$DOTFILES_DIR/scripts/agent-config.py" ||
     die "Agent settings were not applied (see the STOP lines above); fix them and re-run --only agents"
+  "$DOTFILES_DIR/scripts/agent-mcp.py" ||
+    warn "MCP servers were not added (see above); re-run: ./scripts/agent-mcp.py"
   check_userns
   note "Sign in once: run 'claude' and 'codex'. Then test the restrictions: ./scripts/verify-agent-restrictions.sh"
 }

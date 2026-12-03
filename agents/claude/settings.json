@@ -1,5 +1,12 @@
 {
   "permissions": {
+    "allow": [
+      "mcp__atlassian__getConfluenceContent",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__executeRead",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__atlassianUserInfo"
+    ],
     "deny": [
       "Read(~/Projects/Job/NovaPay/**/v3/backend/src/config/**)",
       "Read(~/Projects/Job/NovaPay/**/v3/etc/**)",
@@ -39,7 +46,14 @@
   "effortLevel": "xhigh",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
-  }
+  },
+  "theme": "auto"
 }

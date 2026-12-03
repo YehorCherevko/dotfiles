@@ -1,0 +1,16 @@
+{
+  "_comment": "MCP servers for Claude Code, added by scripts/agent-mcp.py with `claude mcp add`. scope \"user\": everywhere; scope \"local\": only when Claude Code runs in the listed folders (home-relative), as on the old Mac. Remote HTTP servers only; sign-in happens in Claude Code (/mcp). Never put headers, tokens or env values here.",
+  "mcpServers": {
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp",
+      "scope": "user"
+    },
+    "figma": {
+      "type": "http",
+      "url": "https://mcp.figma.com/mcp",
+      "scope": "local",
+      "projects": ["~"]
+    }
+  }
+}
